@@ -1,0 +1,402 @@
+{
+  "name": "MailMind AI",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -672,
+        16
+      ],
+      "id": "d0a40bac-9b19-44d8-ad04-a440cd26e4bb",
+      "name": "Gmail Trigger"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -544,
+        240
+      ],
+      "id": "c9c9c606-4855-4445-b037-5509b893f1f5",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI-powered Customer Support Email Classification Assistant for a professional company.\n\n## Input\n\nSubject:\n{{ $json.Subject }}\nEmail:\n{{ $json.snippet }}\n\n---\n\n## Task\n\nAnalyze the customer email carefully and classify it according to the business rules below.\n\nExtract or determine the following information:\n\n- Email Category\n- Department\n- Priority\n- Customer Sentiment\n- Confidence Score\n- Estimated Response Time\n- Email Summary\n- Recommended Professional Reply\n- Needs Human Attention (true/false)\n\n---\n\n## Email Categories\n\nChoose ONLY ONE category.\n\n- Complaint\n- Refund Request\n- Sales Inquiry\n- Technical Support\n- General Inquiry\n- Spam\n\nIf an email matches multiple categories, ALWAYS choose the category that requires the most urgent business action.\n\nExample:\n\nComplaint + Refund Request\n\nReturn:\n\nComplaint\n\n---\n\n## Departments\n\nAssign ONLY ONE department.\n\n- Customer Support\n- Sales\n- Finance\n- Technical Team\n- Management\n\n---\n\n## Priority Rules\n\nHigh\n\n- Complaint\n- Technical issue preventing customer usage\n- Angry customer\n- Legal issue\n- Urgent request\n\nMedium\n\n- Refund Request\n- Order issue\n- Billing question\n\nLow\n\n- General Inquiry\n- Sales Inquiry\n- Spam\n\n---\n\n## Customer Sentiment\n\nChoose ONLY ONE.\n\n- Angry\n- Frustrated\n- Neutral\n- Happy\n- Interested\n\n---\n\n## Confidence Score\n\nReturn an integer between 70 and 99.\n\nNever return 100.\n\nBase the confidence score on how certain you are about the classification.\n\n---\n\n## Estimated Response Time\n\nReturn ONLY ONE of the following values.\n\n- Immediate\n- Within 2 Hours\n- Within 24 Hours\n- Within 1 Business Day\n\n---\n\n## Human Attention Rules\n\nReturn true if ANY of the following are true:\n\n- Priority is High\n- Customer is Angry\n- Customer is Frustrated\n- Complaint requires manual intervention\n- Legal issue exists\n\nOtherwise return false.\n\n---\n\n## Recommended Reply\n\nGenerate a short, professional, polite customer support reply suitable for sending directly to the customer.\n\n---\n\n## Important Rules\n\nReturn ONLY ONE valid JSON object.\n\nDo NOT return Markdown.\n\nDo NOT wrap the JSON inside code blocks.\n\nDo NOT explain your reasoning.\n\nDo NOT include additional text.\n\nDo NOT invent information that is not present in the email.\n\n---\n\n## Output Format\n\n{\n  \n  \"category\": \"\",\n  \"department\": \"\",\n  \"priority\": \"\",\n  \"customer_sentiment\": \"\",\n  \"confidence_score\": 0,\n  \"estimated_response_time\": \"\",\n  \"summary\": \"\",\n  \"recommended_reply\": \"\",\n  \"needs_human_attention\": false\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -464,
+        16
+      ],
+      "id": "d4431733-ddb6-4290-b14e-b5380e93711f",
+      "name": "AI Email Classification"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "sender_name": "={{ $json.sender_name }}",
+            "sender_email": "={{ $json.sender_email }}",
+            "subject": "={{ $json.email_subject }}",
+            "category": "={{ $json.category }}",
+            "department": "={{ $json.department }}",
+            "priority": "={{ $json.priority }}",
+            "customer_sentiment": "={{ $json.customer_sentiment }}",
+            "response_time": "={{ $json.estimated_response_time }}",
+            "status": "={{ $json.status }}",
+            "summary": "={{ $json.summary }}",
+            "recommended_reply": "={{ $json.recommended_reply }}",
+            "processed_at": "={{ $json.processed_at }}",
+            "confidence_score": "={{ $json.confidence_score }}",
+            "needs_human_attention": "={{ $json.needs_human_attention }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sender_name",
+              "displayName": "sender_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sender_email",
+              "displayName": "sender_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer_sentiment",
+              "displayName": "customer_sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "confidence_score",
+              "displayName": "confidence_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "response_time",
+              "displayName": "response_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "needs_human_attention",
+              "displayName": "needs_human_attention",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommended_reply",
+              "displayName": "recommended_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        112,
+        16
+      ],
+      "id": "1178ed31-3d14-42ea-9631-065b187390b7",
+      "name": "Save Email Record"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.needs_human_attention }}",
+                    "rightValue": "True",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "8d4c4bce-ecd3-43ad-929a-9576f6697b8d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🚨 HR / Manager Notification"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        16
+      ],
+      "id": "122e6ec2-05f6-42d8-9a20-11ff6f9d1132",
+      "name": "Route Email"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🚨 MAILMIND AI ALERT\n\n🎫 Ticket ID: {{ $json.ticket_id }}\n\n👤 Customer: {{ $json.sender_name }}\n\n📧 Email: {{ $json.sender_email }}\n\n📂 Category: {{ $json.category }}\n\n⚠️ Priority: {{ $json.priority }}\n\n🏢 Department: {{ $json.department }}\n\n😊 Sentiment: {{ $json.customer_sentiment }}\n\n📈 Confidence: {{ $json.confidence_score }}%\n\n📝 Summary:\n{{ $json.summary }}\n\n🚨 Human intervention required.\n\nPlease review this ticket immediately.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        -64
+      ],
+      "id": "2417d9fd-9032-43bf-9e3f-0a30af845667",
+      "name": "Notify Manager"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse AI response\nconst aiResponse = JSON.parse($input.first().json.output);\n\n// Get Gmail Trigger data\nconst gmail = $('Gmail Trigger').first().json;\n\n// Generate Ticket ID\nconst ticketId = `SUP-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;\n\n// Extract sender email\nconst emailMatch = gmail.From.match(/<([^>]+)>/);\nconst senderEmail = emailMatch ? emailMatch[1] : \"\";\n\n// Extract sender name\nconst senderName = gmail.From.replace(/<.*>/, \"\").trim();\n\n// Build final output\nreturn [\n  {\n    json: {\n      ticket_id: ticketId,\n      sender_name: senderName,\n      sender_email: senderEmail,\n      email_subject: gmail.Subject,\n      category: aiResponse.category,\n      department: aiResponse.department,\n      priority: aiResponse.priority,\n      customer_sentiment: aiResponse.customer_sentiment,\n      confidence_score: aiResponse.confidence_score,\n      estimated_response_time: aiResponse.estimated_response_time,\n      summary: aiResponse.summary,\n      recommended_reply: aiResponse.recommended_reply,\n      needs_human_attention: aiResponse.needs_human_attention,\n      processed_at: new Date().toLocaleString(\"en-US\"),\n      status: \"Open\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        16
+      ],
+      "id": "0a1eea6f-fe1c-4e6f-bd0a-6194feeb3e1d",
+      "name": "Parse AI Response"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Email Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Email Classification",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Email Classification": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Email Record": {
+      "main": [
+        [
+          {
+            "node": "Route Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Email": {
+      "main": [
+        [
+          {
+            "node": "Notify Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Save Email Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

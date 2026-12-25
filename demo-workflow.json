@@ -1,0 +1,185 @@
+{
+  "name": "MailMind AI - Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        304
+      ],
+      "id": "0df00775-a025-4244-bd9e-b4af794601a4",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI-powered Customer Support Email Classification Assistant for a professional company.\n\n## Input\n\nSubject:\n{{ $json.Subject }}\nEmail:\n{{ $json.snippet }}\n\n---\n\n## Task\n\nAnalyze the customer email carefully and classify it according to the business rules below.\n\nExtract or determine the following information:\n\n- Email Category\n- Department\n- Priority\n- Customer Sentiment\n- Confidence Score\n- Estimated Response Time\n- Email Summary\n- Recommended Professional Reply\n- Needs Human Attention (true/false)\n\n---\n\n## Email Categories\n\nChoose ONLY ONE category.\n\n- Complaint\n- Refund Request\n- Sales Inquiry\n- Technical Support\n- General Inquiry\n- Spam\n\nIf an email matches multiple categories, ALWAYS choose the category that requires the most urgent business action.\n\nExample:\n\nComplaint + Refund Request\n\nReturn:\n\nComplaint\n\n---\n\n## Departments\n\nAssign ONLY ONE department.\n\n- Customer Support\n- Sales\n- Finance\n- Technical Team\n- Management\n\n---\n\n## Priority Rules\n\nHigh\n\n- Complaint\n- Technical issue preventing customer usage\n- Angry customer\n- Legal issue\n- Urgent request\n\nMedium\n\n- Refund Request\n- Order issue\n- Billing question\n\nLow\n\n- General Inquiry\n- Sales Inquiry\n- Spam\n\n---\n\n## Customer Sentiment\n\nChoose ONLY ONE.\n\n- Angry\n- Frustrated\n- Neutral\n- Happy\n- Interested\n\n---\n\n## Confidence Score\n\nReturn an integer between 70 and 99.\n\nNever return 100.\n\nBase the confidence score on how certain you are about the classification.\n\n---\n\n## Estimated Response Time\n\nReturn ONLY ONE of the following values.\n\n- Immediate\n- Within 2 Hours\n- Within 24 Hours\n- Within 1 Business Day\n\n---\n\n## Human Attention Rules\n\nReturn true if ANY of the following are true:\n\n- Priority is High\n- Customer is Angry\n- Customer is Frustrated\n- Complaint requires manual intervention\n- Legal issue exists\n\nOtherwise return false.\n\n---\n\n## Recommended Reply\n\nGenerate a short, professional, polite customer support reply suitable for sending directly to the customer.\nNever claim that an escalation, refund, or resolution has already occurred. Only acknowledge the issue and explain that a human team will review it. Do not promise refunds or resolution times.\n---\n\n## Important Rules\n\nReturn ONLY ONE valid JSON object.\n\nDo NOT return Markdown.\n\nDo NOT wrap the JSON inside code blocks.\n\nDo NOT explain your reasoning.\n\nDo NOT include additional text.\n\nDo NOT invent information that is not present in the email.\n\n---\n\n## Output Format\n\n{\n  \n  \"category\": \"\",\n  \"department\": \"\",\n  \"priority\": \"\",\n  \"customer_sentiment\": \"\",\n  \"confidence_score\": 0,\n  \"estimated_response_time\": \"\",\n  \"summary\": \"\",\n  \"recommended_reply\": \"\",\n  \"needs_human_attention\": false\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        80
+      ],
+      "id": "194b2ed3-d4fb-4409-8b99-6b6116f0ec4f",
+      "name": "AI Email Classification"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.needs_human_attention }}",
+                    "rightValue": "True",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "8d4c4bce-ecd3-43ad-929a-9576f6697b8d"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "🚨 HR / Manager Notification"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1008,
+        80
+      ],
+      "id": "4a9af007-b382-4e4d-a37a-648b6680eb21",
+      "name": "Route Email"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse AI response\nconst aiResponse = JSON.parse($input.first().json.output);\n\n// Get Gmail Trigger data\nconst gmail = $('Gmail Trigger').first().json;\n\n// Generate Ticket ID\nconst ticketId = `SUP-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;\n\n// Extract sender email\nconst emailMatch = gmail.From.match(/<([^>]+)>/);\nconst senderEmail = emailMatch ? emailMatch[1] : \"\";\n\n// Extract sender name\nconst senderName = gmail.From.replace(/<.*>/, \"\").trim();\n\n// Build final output\nreturn [\n  {\n    json: {\n      ticket_id: ticketId,\n      sender_name: senderName,\n      sender_email: senderEmail,\n      email_subject: gmail.Subject,\n      category: aiResponse.category,\n      department: aiResponse.department,\n      priority: aiResponse.priority,\n      customer_sentiment: aiResponse.customer_sentiment,\n      confidence_score: aiResponse.confidence_score,\n      estimated_response_time: aiResponse.estimated_response_time,\n      summary: aiResponse.summary,\n      recommended_reply: aiResponse.recommended_reply,\n      needs_human_attention: aiResponse.needs_human_attention,\n      processed_at: new Date().toLocaleString(\"en-US\"),\n      status: \"Open\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        80
+      ],
+      "id": "1e46df82-95b5-4c72-9d54-9e697436fb85",
+      "name": "Parse AI Response"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        112
+      ],
+      "id": "67c21e9c-dca5-4cc2-a041-19a205f45fc9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    From: 'Test Customer <customer@example.com>',\n    Subject: 'Product information',\n    snippet: 'Could you please share your product pricing?'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        112
+      ],
+      "id": "11564aa1-d651-428e-ac37-6e1dd8d4de2e",
+      "name": "Gmail Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Email Classification",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Email Classification": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Email": {
+      "main": [
+        []
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Route Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Gmail Trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Email Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
